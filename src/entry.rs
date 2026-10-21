@@ -1,7 +1,7 @@
 //! Common framework for Perf UI Entry types (data providers)
 
-use bevy::prelude::*;
 use bevy::ecs::system::SystemParam;
+use bevy::prelude::*;
 
 #[allow(unused_imports)]
 use crate::prelude::*;
@@ -10,9 +10,6 @@ use crate::prelude::*;
 ///
 /// If you want to display your own info in Perf UI, create your
 /// own component types and implement this trait for them.
-///
-/// If you also have meaningful historical data available, rather than
-/// just the current value, consider also implementing [`PerfUiEntryHistory`].
 pub trait PerfUiEntry: Component {
     /// Any system parameters you need to fetch/update the value.
     type SystemParam: SystemParam + 'static;
@@ -26,7 +23,7 @@ pub trait PerfUiEntry: Component {
     /// The sort key controls where the entry will appear in the Perf UI.
     ///
     /// The recommended way to implement this is to have a field in your struct,
-    /// which you can set to `iyes_perf_ui::utils::next_sort_key()` in your
+    /// which you can set to `bevy_perf_ui::utils::next_sort_key()` in your
     /// `impl Default`. Then return that value here.
     ///
     /// That way, the entry will be sorted according to the order in which the
@@ -49,10 +46,7 @@ pub trait PerfUiEntry: Component {
     /// The `value` parameter is whatever that function returned.
     ///
     /// If unimplemented, the value will be formatted with its `Debug` impl.
-    fn format_value(
-        &self,
-        value: &Self::Value,
-    ) -> String {
+    fn format_value(&self, value: &Self::Value) -> String {
         format!("{:?}", value)
     }
 
@@ -62,10 +56,7 @@ pub trait PerfUiEntry: Component {
     ///
     /// Called every frame after `update_value`, unless it returned `None`.
     /// The `value` parameter is whatever that function returned.
-    fn value_color(
-        &self,
-        _value: &Self::Value,
-    ) -> Option<Color> {
+    fn value_color(&self, _value: &Self::Value) -> Option<Color> {
         None
     }
 
@@ -73,10 +64,7 @@ pub trait PerfUiEntry: Component {
     ///
     /// Called every frame after `update_value`, unless it returned `None`.
     /// The `value` parameter is whatever that function returned.
-    fn value_highlight(
-        &self,
-        _value: &Self::Value,
-    ) -> bool {
+    fn value_highlight(&self, _value: &Self::Value) -> bool {
         false
     }
 }

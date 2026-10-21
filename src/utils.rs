@@ -6,8 +6,8 @@
 use std::sync::atomic::{AtomicI32, Ordering};
 use std::time::Duration;
 
-use bevy::prelude::*;
 use bevy::math::FloatOrd;
+use bevy::prelude::*;
 
 static NEXT_SORT_KEY: AtomicI32 = AtomicI32::new(1);
 
@@ -43,9 +43,7 @@ impl ColorGradient {
     /// If you don't add any stops, `get_color_for_value` will always
     /// return `None`.
     pub fn new() -> Self {
-        ColorGradient {
-            stops: vec![],
-        }
+        ColorGradient { stops: vec![] }
     }
 
     /// Create a "gradient" with only one color.
@@ -53,17 +51,13 @@ impl ColorGradient {
     /// This color will be used for all values.
     pub fn single(color: Color) -> Self {
         ColorGradient {
-            stops: vec![
-                (FloatOrd(f32::NEG_INFINITY), color.into()),
-            ],
+            stops: vec![(FloatOrd(f32::NEG_INFINITY), color.into())],
         }
     }
 
     /// Preset constructor: Red-Yellow-Green between the specified low-mid-high values.
-    pub fn new_preset_ryg(low: f32, mid: f32, high: f32) -> Result<Self, ()> {
-        if low.is_nan() || mid.is_nan() || high.is_nan() || low > mid || mid > high {
-            return Err(());
-        }
+    pub fn new_preset_ryg(low: f32, mid: f32, high: f32) -> Result<Self, String> {
+        Self::in_order(low, mid, high)?;
         Ok(ColorGradient {
             stops: vec![
                 (FloatOrd(low), Color::srgb(1.0, 0.0, 0.0).into()),
@@ -74,10 +68,8 @@ impl ColorGradient {
     }
 
     /// Preset constructor: Green-Yellow-Red between the specified low-mid-high values.
-    pub fn new_preset_gyr(low: f32, mid: f32, high: f32) -> Result<Self, ()> {
-        if low.is_nan() || mid.is_nan() || high.is_nan() || low > mid || mid > high {
-            return Err(());
-        }
+    pub fn new_preset_gyr(low: f32, mid: f32, high: f32) -> Result<Self, String> {
+        Self::in_order(low, mid, high)?;
         Ok(ColorGradient {
             stops: vec![
                 (FloatOrd(low), Color::srgb(0.0, 1.0, 0.0).into()),
@@ -85,6 +77,13 @@ impl ColorGradient {
                 (FloatOrd(high), Color::srgb(1.0, 0.0, 0.0).into()),
             ],
         })
+    }
+
+    fn in_order(low: f32, mid: f32, high: f32) -> Result<(), String> {
+        if low.is_nan() || mid.is_nan() || high.is_nan() || low > mid || mid > high {
+            return Err("low, mid, and high must be in order".into());
+        }
+        Ok(())
     }
 
     /// Add a stop to the gradient.
@@ -99,14 +98,10 @@ impl ColorGradient {
 
         // ensure our Vec is always in sorted order
         match self.stops.binary_search_by_key(&stop.0, |x| x.0) {
-            Ok(i) => {
-                // replace existing stop
-                self.stops[i].1 = stop.1;
-            }
-            Err(i) => {
-                // add new stop
-                self.stops.insert(i, stop);
-            }
+            // replace existing stop
+            Ok(i) => self.stops[i].1 = stop.1,
+            // add new stop
+            Err(i) => self.stops.insert(i, stop),
         }
     }
 
@@ -171,9 +166,7 @@ impl ColorGradient {
         }
 
         match self.stops.binary_search_by_key(&value, |x| x.0) {
-            Ok(i) => {
-                Some(self.stops[i].1.into())
-            }
+            Ok(i) => Some(self.stops[i].1.into()),
             Err(i) => {
                 let stop_low = self.stops[i - 1];
                 let stop_high = self.stops[i];
@@ -205,16 +198,12 @@ impl ColorGradient {
 
     /// Iterate over all the stops of the gradient
     pub fn iter_stops(&self) -> impl Iterator<Item = (&f32, &Oklaba)> {
-        self.stops.iter().map(|(f, c)| {
-            (&f.0, c)
-        })
+        self.stops.iter().map(|(f, c)| (&f.0, c))
     }
 
     /// Iterate mutably over all the stops of the gradient
     pub fn iter_stops_mut(&mut self) -> impl Iterator<Item = (&mut f32, &mut Oklaba)> {
-        self.stops.iter_mut().map(|(f, c)| {
-            (&mut f.0, c)
-        })
+        self.stops.iter_mut().map(|(f, c)| (&mut f.0, c))
     }
 }
 
@@ -231,11 +220,7 @@ pub fn format_pretty_float(digits: u8, precision: u8, mut value: f64) -> String 
         value = max - 10.0f64.powi(-(precision as i32));
     }
 
-    format!(
-        "{number:.prec$}",
-        number = value,
-        prec = precision as usize,
-    )
+    format!("{number:.prec$}", number = value, prec = precision as usize,)
 }
 
 /// Format an integer in a pretty way.
@@ -258,10 +243,7 @@ pub fn format_pretty_int(digits: u8, mut value: i64) -> String {
         }
     };
 
-    format!(
-        "{number}",
-        number = value,
-    )
+    format!("{number}", number = value,)
 }
 
 /// Format a time duration in a pretty way.
@@ -274,13 +256,23 @@ pub fn format_pretty_time(precision: u8, value: Duration) -> String {
     let secs = value.as_secs();
     if secs > max {
         if precision > 0 {
-            return format!("99:59:59.{dummy:9<prec$}", dummy = "", prec = precision as usize);
+            return format!(
+                "99:59:59.{dummy:9<prec$}",
+                dummy = "",
+                prec = precision as usize
+            );
         } else {
-            return "99:59:59".into()
+            return "99:59:59".into();
         }
     }
     let secs = secs as u32;
-    format_pretty_time_hms(precision, secs / 3600, secs / 60, secs, value.subsec_nanos())
+    format_pretty_time_hms(
+        precision,
+        secs / 3600,
+        secs / 60,
+        secs,
+        value.subsec_nanos(),
+    )
 }
 
 /// Format time (provided as hours, minutes, seconds, nanoseconds) in a pretty way.
@@ -298,9 +290,22 @@ pub fn format_pretty_time_hms(precision: u8, h: u32, m: u32, s: u32, nanos: u32)
     let frac = nanos / 10u32.pow(9 - (precision as u32).min(9));
     if precision > 0 {
         if hrs > 0 {
-            format!("{:2}:{:02}:{:02}.{:0w$}", hrs, mins, secs, frac, w = precision as usize)
+            format!(
+                "{:2}:{:02}:{:02}.{:0w$}",
+                hrs,
+                mins,
+                secs,
+                frac,
+                w = precision as usize
+            )
         } else if mins > 0 {
-            format!("{:5}:{:02}.{:0w$}", mins, secs, frac, w = precision as usize)
+            format!(
+                "{:5}:{:02}.{:0w$}",
+                mins,
+                secs,
+                frac,
+                w = precision as usize
+            )
         } else {
             format!("{:8}.{:0w$}", secs, frac, w = precision as usize)
         }

@@ -2,22 +2,22 @@
 //! (using defaults for everything)
 
 use bevy::prelude::*;
-use iyes_perf_ui::prelude::*;
+use bevy_perf_ui::prelude::*;
 
 fn main() {
     App::new()
         .add_plugins(DefaultPlugins)
         // we want Bevy to measure these values for us:
         .add_plugins(bevy::diagnostic::FrameTimeDiagnosticsPlugin::default())
-        .add_plugins(bevy::diagnostic::EntityCountDiagnosticsPlugin)
+        .add_plugins(bevy::diagnostic::EntityCountDiagnosticsPlugin::default())
         .add_plugins(bevy::diagnostic::SystemInformationDiagnosticsPlugin)
         .add_plugins(bevy::render::diagnostic::RenderDiagnosticsPlugin)
         .add_plugins(PerfUiPlugin)
         .add_systems(Startup, setup)
         // We need to order our system before PerfUiSet::Setup,
-        // so that iyes_perf_ui can process any new Perf UI in the same
+        // so that bevy_perf_ui can process any new Perf UI in the same
         // frame as we spawn the entities. Otherwise, Bevy UI will complain.
-        .add_systems(Update, toggle.before(iyes_perf_ui::PerfUiSet::Setup))
+        .add_systems(Update, toggle.before(bevy_perf_ui::PerfUiSet::Setup))
         .run();
 }
 
